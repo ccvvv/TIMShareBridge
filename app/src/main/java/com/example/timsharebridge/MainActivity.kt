@@ -2,6 +2,7 @@ package com.example.timsharebridge
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -46,6 +47,24 @@ class MainActivity : Activity() {
             setOnClickListener { forwardToTim("来自 TIM Share Bridge 的测试消息") }
         })
         root.addView(Button(this).apply {
+            text = "测试 QQ 风格 JumpActivity"
+            setOnClickListener {
+                launchTimComponent("com.tencent.mobileqq.activity.JumpActivity", "TIMShareBridge 显式组件测试：JumpActivity")
+            }
+        })
+        root.addView(Button(this).apply {
+            text = "测试 qfileJumpActivity"
+            setOnClickListener {
+                launchTimComponent("com.tencent.mobileqq.activity.qfileJumpActivity", "TIMShareBridge 显式组件测试：qfileJumpActivity")
+            }
+        })
+        root.addView(Button(this).apply {
+            text = "测试 QfavJumpActivity"
+            setOnClickListener {
+                launchTimComponent("cooperation.qqfav.widget.QfavJumpActivity", "TIMShareBridge 显式组件测试：QfavJumpActivity")
+            }
+        })
+        root.addView(Button(this).apply {
             text = "测试链接分享给 TIM"
             setOnClickListener { forwardToTim("https://example.com") }
         })
@@ -80,6 +99,7 @@ class MainActivity : Activity() {
             appendLine("2. 本报告不能读取游戏内部 SDK 的检测结果。")
             appendLine("3. 若游戏在发出分享 Intent 前就拦截，普通转接 App 收不到请求。")
             appendLine("4. 若游戏发出标准 ACTION_SEND，本工具可作为接收目标并转交 TIM。")
+            appendLine("5. 下方三个按钮分别直接启动 TIM 已导出的 QQ 风格组件；启动成功不等于游戏的 QQ 安装检测会通过。")
         }
     }
 
@@ -138,6 +158,22 @@ class MainActivity : Activity() {
             Toast.makeText(this, "未找到该客户端启动入口", Toast.LENGTH_LONG).show()
         } else {
             startActivity(launch)
+        }
+    }
+
+    private fun launchTimComponent(className: String, text: String) {
+        val explicit = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            component = ComponentName(timPackage, className)
+        }
+        try {
+            startActivity(explicit)
+            Toast.makeText(this, "已向 TIM 请求启动：$className", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            val detail = "${e.javaClass.simpleName}: ${e.message ?: "无详细信息"}"
+            Toast.makeText(this, "启动失败：$className\\n$detail", Toast.LENGTH_LONG).show()
+            report.append("\\n\\n显式组件启动失败：$className\\n$detail")
         }
     }
 

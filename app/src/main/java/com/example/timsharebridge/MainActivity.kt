@@ -94,7 +94,7 @@ class MainActivity : Activity() {
             }
             appendLine("安装状态：已安装")
             appendLine("版本：${info.versionName ?: "未知"}")
-            appendLine("versionCode：${if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()}")
+            appendLine("versionCode：${readVersionCode(info)}")
             appendLine("启动入口：${if (packageManager.getLaunchIntentForPackage(pkg) != null) "存在" else "未找到"}")
         } catch (_: Exception) {
             appendLine("安装状态：未检测到（也可能受系统应用可见性限制）")
@@ -104,6 +104,10 @@ class MainActivity : Activity() {
         val handlers = queryShareHandlers(pkg)
         appendLine("文本 ACTION_SEND 处理器：${if (handlers.isEmpty()) "未发现" else handlers.joinToString()}")
     }
+
+    @Suppress("DEPRECATION")
+    private fun readVersionCode(info: android.content.pm.PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     private fun queryShareHandlers(pkg: String): List<String> {
         val probe = Intent(Intent.ACTION_SEND).apply {

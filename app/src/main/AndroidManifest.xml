@@ -10,7 +10,7 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:label="TIM Share Bridge"
+        android:label="QQ包名兼容实验（非官方）"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"

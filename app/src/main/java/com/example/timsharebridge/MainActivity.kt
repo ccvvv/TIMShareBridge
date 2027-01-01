@@ -23,9 +23,9 @@ class MainActivity : Activity() {
     }
 
     private fun isLoginLink(text: String): Boolean {
-        val urlPattern = Regex("https?://[^\\s<>\\\\"']+", RegexOption.IGNORE_CASE)
+        val urlPattern = Regex("""https?://[^\\s<>"']+""", RegexOption.IGNORE_CASE)
         val loginEndpoint = Regex(
-            "(^|[./_-])(login|log-in|signin|sign-in|oauth(?:2(?:\\.0)?)?|authorize|authorization|sso|passport)(?=$|[./?&#=_-])",
+            """(^|[./_-])(login|log-in|signin|sign-in|oauth(?:2(?:\\.0)?)?|authorize|authorization|sso|passport)(?=$|[./?&#=_-])""",
             RegexOption.IGNORE_CASE
         )
 

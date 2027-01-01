@@ -2,60 +2,152 @@ package com.example.timsharebridge
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private val timPackage = "com.tencent.tim"
     private val qqPackage = "com.tencent.mobileqq"
+    private lateinit var report: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(32, 48, 32, 32)
+            setPadding(28, 32, 28, 28)
         }
-        val title = TextView(this).apply {
-            text = "TIM Share Bridge"
-            textSize = 24f
+        root.addView(TextView(this).apply {
+            text = "TIM Share Bridge · 诊断版"
+            textSize = 23f
+        })
+        root.addView(TextView(this).apply {
+            text = "检查已安装客户端、启动入口和系统分享处理能力。不会伪造 QQ 身份。"
+            textSize = 14f
+            setPadding(0, 12, 0, 16)
+        })
+        root.addView(Button(this).apply {
+            text = "重新检测"
+            setOnClickListener { refreshReport() }
+        })
+        root.addView(Button(this).apply {
+            text = "打开 TIM"
+            setOnClickListener { launchClient(timPackage) }
+        })
+        root.addView(Button(this).apply {
+            text = "测试文本分享给 TIM"
+            setOnClickListener { forwardToTim("来自 TIM Share Bridge 的测试消息") }
+        })
+        root.addView(Button(this).apply {
+            text = "测试链接分享给 TIM"
+            setOnClickListener { forwardToTim("https://example.com") }
+        })
+        report = TextView(this).apply {
+            textSize = 14f
+            setTextIsSelectable(true)
+            setPadding(0, 18, 0, 0)
         }
-        val status = TextView(this).apply {
-            textSize = 16f
-            setPadding(0, 24, 0, 24)
-            text = "TIM：${installed(timPackage)}\n手机QQ：${installed(qqPackage)}\n\n此工具只能测试向 TIM 发起 Android 分享。"
-        }
-        val shareText = Button(this).apply {
-            text = "测试分享文本到 TIM"
-            setOnClickListener { share("来自 TIM Share Bridge 的测试消息") }
-        }
-        val shareLink = Button(this).apply {
-            text = "测试分享链接到 TIM"
-            setOnClickListener { share("https://example.com") }
-        }
-        root.addView(title)
-        root.addView(status)
-        root.addView(shareText)
-        root.addView(shareLink)
+        val scroll = ScrollView(this).apply { addView(report) }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        refreshReport()
+        handleIncomingShare(intent)
     }
 
-    private fun installed(pkg: String): String =
-        try { packageManager.getPackageInfo(pkg, 0); "已安装" } catch (_: Exception) { "未安装" }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShare(intent)
+    }
 
-    private fun share(text: String) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
+    private fun refreshReport() {
+        report.text = buildString {
+            appendLine("设备 Android API：${Build.VERSION.SDK_INT}")
+            appendLine()
+            appendLine(clientReport("TIM", timPackage))
+            appendLine()
+            appendLine(clientReport("手机QQ", qqPackage))
+            appendLine()
+            appendLine("说明：")
+            appendLine("1. 已安装/可启动/能处理 ACTION_SEND 是三项不同检查。")
+            appendLine("2. 本报告不能读取游戏内部 SDK 的检测结果。")
+            appendLine("3. 若游戏在发出分享 Intent 前就拦截，普通转接 App 收不到请求。")
+            appendLine("4. 若游戏发出标准 ACTION_SEND，本工具可作为接收目标并转交 TIM。")
+        }
+    }
+
+    private fun clientReport(label: String, pkg: String): String = buildString {
+        appendLine("$label（$pkg）")
+        try {
+            val info = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(pkg, 0)
+            }
+            appendLine("安装状态：已安装")
+            appendLine("版本：${info.versionName ?: "未知"}")
+            appendLine("versionCode：${if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()}")
+            appendLine("启动入口：${if (packageManager.getLaunchIntentForPackage(pkg) != null) "存在" else "未找到"}")
+        } catch (_: Exception) {
+            appendLine("安装状态：未检测到（也可能受系统应用可见性限制）")
+            appendLine("版本：—")
+            appendLine("启动入口：—")
+        }
+        val handlers = queryShareHandlers(pkg)
+        appendLine("文本 ACTION_SEND 处理器：${if (handlers.isEmpty()) "未发现" else handlers.joinToString()}")
+    }
+
+    private fun queryShareHandlers(pkg: String): List<String> {
+        val probe = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            setPackage(pkg)
+        }
+        return try {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(probe, 0).map { it.activityInfo.name }.distinct()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun launchClient(pkg: String) {
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) {
+            Toast.makeText(this, "未找到该客户端启动入口", Toast.LENGTH_LONG).show()
+        } else {
+            startActivity(launch)
+        }
+    }
+
+    private fun forwardToTim(text: String) {
+        val probe = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
             setPackage(timPackage)
         }
-        if (intent.resolveActivity(packageManager) != null) {
-            startActivity(Intent.createChooser(intent, "分享到 TIM"))
+        @Suppress("DEPRECATION")
+        if (packageManager.queryIntentActivities(probe, 0).isEmpty()) {
+            Toast.makeText(this, "TIM 未声明可处理文本分享的 Activity", Toast.LENGTH_LONG).show()
+            return
+        }
+        startActivity(Intent.createChooser(probe, "转交给 TIM"))
+    }
+
+    private fun handleIncomingShare(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_SEND) return
+        val text = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        if (text.isNullOrBlank()) {
+            Toast.makeText(this, "收到分享请求，但没有可转交的文本内容", Toast.LENGTH_LONG).show()
         } else {
-            android.widget.Toast.makeText(this, "未找到可处理分享的 TIM Activity", android.widget.Toast.LENGTH_LONG).show()
+            forwardToTim(text)
         }
     }
 }

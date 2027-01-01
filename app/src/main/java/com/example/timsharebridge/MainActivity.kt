@@ -102,7 +102,7 @@ class MainActivity : Activity() {
             appendLine("启动入口：—")
         }
         val handlers = queryShareHandlers(pkg)
-        appendLine("文本 ACTION_SEND 处理器：${if (handlers.isEmpty()) "未发现" else handlers.joinToString()}")
+        appendLine("文本 ACTION_SEND 处理器：\\n${if (handlers.isEmpty()) "未发现" else handlers.joinToString("\\n\\n")} ")
     }
 
     @Suppress("DEPRECATION")
@@ -116,7 +116,17 @@ class MainActivity : Activity() {
         }
         return try {
             @Suppress("DEPRECATION")
-            packageManager.queryIntentActivities(probe, 0).map { it.activityInfo.name }.distinct()
+            packageManager.queryIntentActivities(probe, 0).map { resolveInfo ->
+                val activity = resolveInfo.activityInfo
+                buildString {
+                    append("组件类名：${activity.name}\\n")
+                    append("实际归属包：${activity.packageName}\\n")
+                    append("进程：${activity.processName}\\n")
+                    append("exported：${activity.exported}\\n")
+                    append("enabled：${activity.enabled}\\n")
+                    append("权限：${activity.permission ?: "无"}")
+                }
+            }.distinct()
         } catch (_: Exception) {
             emptyList()
         }

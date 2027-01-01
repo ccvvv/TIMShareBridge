@@ -25,5 +25,14 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- QQ OpenSDK SSO entry point. The game/SDK addresses this component
+             explicitly inside the com.tencent.mobileqq package. -->
+        <activity
+            android:name="com.tencent.open.agent.AgentActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

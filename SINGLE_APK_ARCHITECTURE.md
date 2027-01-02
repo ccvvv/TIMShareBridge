@@ -88,3 +88,20 @@ The integrated implementation must retain module scoping to the game only. Do no
 ### Current repository state after this audit
 
 The experiment branch still contains the earlier three-module prototype and its workflow still emits three APKs. The upstream engine has not yet been imported, so there is not yet a one-APK build. This section records verified source behavior and the exact baseline for the next integration change; it is not a claim of completed integration.
+
+
+## Runtime integration details verified from upstream APIs (2027-01-02)
+
+Further source inspection confirms the concrete guest module-management APIs:
+
+- `VirtualCore.startup(context)` installs VirtualApp service/package-manager hooks and attaches `VHookClient`.
+- The upstream module screen obtains the Vector manager Binder through `VHookClient.getVectorManager()` and `IManagerService`.
+- It enables a module with `setModuleEnabled(packageName, true)` and restricts it to selected guest package/user pairs with `setModuleScope(packageName, List<ScopeEntry>)`. This provides a concrete path to scope the compatibility hook to the game only.
+- Upstream `BaseVirtualInitializer.onServerProcess()` exposes the host's real `com.tencent.mobileqq` and other social apps to the guest. The TIMShareBridge fork must remove the QQ visibility entries and instead ensure that the game resolves the virtual guest QQ package. The real host TIM package is not on that visibility list; the official TIM APK should be imported into the guest.
+- Upstream `NewHomeActivity.installXposed()` auto-installs the embedded Vector Manager APK into the guest namespace after validating its MD5. Thus the product can keep one user-installed host APK while provisioning the internal manager automatically.
+
+This supports a single-host-APK packaging strategy: bundle the compatibility-module APK and fake-QQ endpoint APK as internal assets, extract them privately, and install them through `VirtualCore.installPackage` into the guest. The user must never install those embedded APKs in the normal Android profile. This is a proposed port plan, not yet implemented; package install, activation, scope persistence, and game behavior still require code changes and device tests.
+
+## CI baseline correction
+
+The first pinned upstream baseline workflow failed before Gradle because `android-actions/setup-android@v3` attempted to install the obsolete SDK package named `tools`. The workflow was corrected to use the runner's Android SDK directly and install the pinned platform/NDK/CMake packages with `sdkmanager`. The corrected run is tracked separately; no upstream APK build success is claimed until it completes.

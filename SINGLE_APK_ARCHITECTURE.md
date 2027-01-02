@@ -65,3 +65,26 @@ The upstream source was inspected directly. This confirms that integration is a 
 4. Port TIMShareBridge screens and the game-specific package-visibility/share logic into the host runtime. Register the fake QQ endpoint inside the guest package namespace rather than as a host-installed APK.
 5. Produce one host APK artifact only. Verify its manifest/package identity and inspect the APK contents to ensure no second installable companion APK is required.
 6. Only then begin on-device tests. A successful host build is not proof that the game works in the guest.
+
+
+## Pinned upstream runtime findings (2027-01-02)
+
+The implementation baseline is pinned to VirtuAndroid commit `06ca38b925d3d038cdfabee25cce7196ca03e00d` (upstream master at the time of this audit). Do not build against a floating branch head.
+
+The source inspection resolves the earlier uncertainty about the rootless hook path:
+
+- `XApp.attachBaseContext()` starts `VirtualCore`; `onCreate()` initializes it with `BaseVirtualInitializer`.
+- `NewHomeActivity.installXposed()` extracts `VectorManager_2.2.apk_` from the host APK assets, validates its MD5, and installs it using `VirtualCore.installPackage(...)`. The manager is installed into the virtual package namespace; the user is not asked to install a companion manager APK in the phone's normal profile.
+- `ModuleViewModel` obtains the manager binder through `VHookClient.getVectorManager()` and exposes per-module guest access/scope controls.
+- The hook implementation is part of the upstream `:xposed-core` module, which builds native code with CMake/NDK and links LSPlant-related components. This is distinct from installing the standalone Vector Zygisk framework; the latter's separate installation guide requires Magisk/KernelSU and must not be confused with VirtuAndroid's integrated guest runtime.
+- Therefore the upstream source architecture is compatible with the intended no-Root / single-host-APK direction in principle. This is source-level confirmation only; no Xiaomi 14 Pro / API 37 runtime test has yet been performed.
+
+### Critical package-visibility issue to resolve during port
+
+Upstream `BaseVirtualInitializer.onServerProcess()` calls `addVisibleOutsidePackage("com.tencent.mobileqq")`, making the host QQ package visible from the guest. The current TIMShareBridge experiment needs a virtual QQ compatibility package inside the guest, while preserving the already validated native TIM login selection. This upstream default must be reviewed and likely changed for the game-specific profile; otherwise host QQ visibility can collide with or bypass the guest fake-QQ endpoint. The guest must also contain the official TIM app, since the current upstream visible-outside package list does not include `com.tencent.tim`.
+
+The integrated implementation must retain module scoping to the game only. Do not globally enable package interception for all guest apps.
+
+### Current repository state after this audit
+
+The experiment branch still contains the earlier three-module prototype and its workflow still emits three APKs. The upstream engine has not yet been imported, so there is not yet a one-APK build. This section records verified source behavior and the exact baseline for the next integration change; it is not a claim of completed integration.

@@ -1,6 +1,10 @@
 name: Android Debug APK
 on:
   push:
+    branches:
+      - main
+      - "experiment/**"
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 permissions:

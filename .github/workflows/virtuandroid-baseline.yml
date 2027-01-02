@@ -27,22 +27,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install pinned Android SDK and native toolchain
+      - name: Install Android SDK and native toolchain
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep -E "platforms;android-|ndk;29|cmake;3.31"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --list | grep -E "platforms;android-|ndk;29|cmake;3.31" || true
+          "$SDKMANAGER" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6"
 
-      - name: Build upstream host baseline against available public SDK
+      - name: Build upstream host baseline against public SDK
         working-directory: virtuandroid
         run: |
-          # API 37 is not currently published in the runner's Google SDK package index.
-          # Lower only the diagnostic baseline's compile/target SDK; source is unchanged.
+          # Diagnostic-only compatibility adjustment: the runner's public SDK index
+          # exposes API 36, not API 37. The upstream source remains pinned and unchanged.
           sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
           ./gradlew --no-daemon :app:assembleDebug
 

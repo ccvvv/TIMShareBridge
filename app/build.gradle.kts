@@ -7,6 +7,10 @@ android {
     namespace = "com.example.timsharebridge"
     compileSdk = 35
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -19,14 +23,14 @@ android {
         versionName = "0.0.2-experiment"
     }
 
-    // Build two independent APKs: the QQ package identity is reserved for
-    // share compatibility; the login router has its own configurable package.
+    // Test whether the game's share dispatch requires the QQ package identity.
+    // The share APK deliberately uses an unrelated applicationId.
     flavorDimensions += "role"
     productFlavors {
         create("share") {
             dimension = "role"
-            applicationId = "com.tencent.mobileqq"
-            versionNameSuffix = "-share"
+            applicationId = "com.ccvvv.timsharebridge.sharetest"
+            versionNameSuffix = "-share-package-test"
         }
         create("loginRouter") {
             dimension = "role"

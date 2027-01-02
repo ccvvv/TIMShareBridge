@@ -4,11 +4,9 @@ plugins {
 
 android {
     namespace = "com.tencent.mobileqq"
-    compileSdk = 37
+    compileSdk = 35
 
     defaultConfig {
-        // IMPORTANT: install this APK only inside the rootless virtual container.
-        // Never install it in Android's host profile alongside official QQ.
         applicationId = "com.tencent.mobileqq"
         minSdk = 26
         targetSdk = 28

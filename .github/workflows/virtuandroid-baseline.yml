@@ -1,6 +1,9 @@
 name: VirtuAndroid upstream baseline
 
 on:
+  push:
+    branches:
+      - experiment/rootless-virtual-share
   workflow_dispatch:
 
 permissions:

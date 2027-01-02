@@ -10,13 +10,8 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:label="TIM 登录转发实验（非官方）"
+        android:label="TIM 分享桥接（原生登录测试）"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity
-            android:name="com.tencent.open.agent.AgentActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

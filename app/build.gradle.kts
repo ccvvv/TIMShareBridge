@@ -10,12 +10,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        // Test-only compatibility package; this is not an official QQ client.
-        // No Tencent signature, SDK credentials, or account data are included.
-        applicationId = "com.tencent.mobileqq"
+        // Use a neutral application ID so QQ OpenSDK does not mistake this
+        // share bridge for the official QQ client. This allows the game's
+        // own SDK to select its supported TIM login path when QQ is absent.
+        applicationId = "com.example.timsharebridge"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.0.2-login-relay"
+        versionCode = 3
+        versionName = "0.0.3-native-tim-test"
     }
 }

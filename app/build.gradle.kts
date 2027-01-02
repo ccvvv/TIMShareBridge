@@ -10,12 +10,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        // Test-only package identity to determine whether the game checks package presence.
-        // This is not an official QQ client and does not contain Tencent's signature or SDK.
+        // Test-only compatibility package; this is not an official QQ client.
+        // No Tencent signature, SDK credentials, or account data are included.
         applicationId = "com.tencent.mobileqq"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.0.1-test"
+        versionCode = 2
+        versionName = "0.0.2-login-relay"
     }
 }

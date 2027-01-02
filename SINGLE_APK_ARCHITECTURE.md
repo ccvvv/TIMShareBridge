@@ -43,3 +43,25 @@ The current experiment workflow run #63 successfully compiled three APKs. That p
 VirtuAndroid is GPL-3.0 and its upstream README points to an upstream declaration restricting commercial use. Before redistributing a combined build, preserve required notices and verify the applicable licensing/usage terms. Do not silently copy or bundle upstream code before this review.
 
 The upstream build also depends on Git submodules, CMake 3.31.6, and NDK 29.0.14206865. CI must initialize submodules and install those exact native build tools before attempting the integrated build. A plain Gradle dependency or APK bundling step is not an equivalent substitute for integrating the virtualization engine.
+
+
+## Upstream integration audit (2027-01-02)
+
+The upstream source was inspected directly. This confirms that integration is a source-level port, not a dependency drop-in:
+
+- Upstream Gradle settings include five modules: `:virtual-core`, `:app`, `:launcher`, `:xposed-core`, and `:shared-helper`.
+- Its host app currently uses namespace `io.virtualapp`, applicationId `io.va.exposed64`, compileSdk 37, targetSdk 37, Java 21, and AGP 9.3.1.
+- The current TIMShareBridge app uses a different namespace/applicationId, compileSdk 35, Java 17, and AGP 8.9-era configuration. The two build configurations cannot safely be combined by merely adding one Gradle dependency.
+- Upstream `.gitmodules` declares LSPlant and xz-embedded submodules. CI must check out submodules recursively.
+- Upstream host app already depends on the four engine modules and contains the guest installer/launcher/module-management activities. Reusing this host is more reliable than trying to reimplement VirtualApp internals in the current small app.
+- The upstream host contains an embedded Vector Manager APK asset. It must be audited whether it is required for the selected guest hook path or whether the needed hook runtime can be initialized internally; the product must not ask the user to install a second APK.
+- The upstream manifest has its own Application class, launcher activity, permissions, providers/receivers and task affinities. These must be merged deliberately with TIMShareBridge's app identity and UI, not copied blindly.
+
+### Safe next implementation sequence
+
+1. Pin an exact upstream commit and import its source tree/modules/submodules into this experiment branch.
+2. Keep the final applicationId stable and unique (do not use `com.tencent.mobileqq` for the host).
+3. Reconcile AGP/Kotlin/Java/SDK versions and native toolchain in CI; build the upstream host unchanged first as a baseline.
+4. Port TIMShareBridge screens and the game-specific package-visibility/share logic into the host runtime. Register the fake QQ endpoint inside the guest package namespace rather than as a host-installed APK.
+5. Produce one host APK artifact only. Verify its manifest/package identity and inspect the APK contents to ensure no second installable companion APK is required.
+6. Only then begin on-device tests. A successful host build is not proof that the game works in the guest.

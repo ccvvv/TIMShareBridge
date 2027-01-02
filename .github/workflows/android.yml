@@ -1,7 +1,9 @@
 name: Android Debug APK
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - "experiment/**"
   workflow_dispatch:
 permissions:
   contents: read

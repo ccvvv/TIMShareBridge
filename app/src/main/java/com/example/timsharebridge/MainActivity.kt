@@ -2,15 +2,22 @@ package com.example.timsharebridge
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 
+/**
+ * Normal-profile experiment: receive only standard Android share intents and
+ * relay their payload to the installed TIM app. This cannot satisfy a caller
+ * that first hard-checks the com.tencent.mobileqq package or starts QQ
+ * components explicitly; it is intended to determine whether the game emits
+ * a generic ACTION_SEND/ACTION_SEND_MULTIPLE intent at all.
+ */
 class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The bridge has no user-facing diagnostic screen.
         setContentView(View(this))
         handleIncomingShare(intent)
     }
@@ -21,27 +28,43 @@ class MainActivity : Activity() {
         handleIncomingShare(intent)
     }
 
-    private fun forwardToTim(text: String) {
-        val probe = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
+    private fun handleIncomingShare(incoming: Intent?) {
+        if (incoming == null) return
+        if (incoming.action != Intent.ACTION_SEND &&
+            incoming.action != Intent.ACTION_SEND_MULTIPLE
+        ) return
+
+        val mime = incoming.type ?: "*/*"
+        val forwarded = Intent(incoming).apply {
+            component = null
+            selector = null
             setPackage("com.tencent.tim")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        @Suppress("DEPRECATION")
-        if (packageManager.queryIntentActivities(probe, 0).isEmpty()) {
-            Toast.makeText(this, "TIM 未声明可处理文本分享的 Activity", Toast.LENGTH_LONG).show()
+
+        val handlers = packageManager.queryIntentActivities(forwarded, 0)
+        if (handlers.isEmpty()) {
+            Toast.makeText(
+                this,
+                "已收到游戏分享（$mime），但 TIM 没有匹配的接收组件",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
-        startActivity(Intent.createChooser(probe, "转交给 TIM"))
-    }
 
-    private fun handleIncomingShare(incoming: Intent?) {
-        if (incoming?.action != Intent.ACTION_SEND) return
-        val text = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-        if (text.isNullOrBlank()) {
-            Toast.makeText(this, "收到分享请求，但没有可转交的文本内容", Toast.LENGTH_LONG).show()
-        } else {
-            forwardToTim(text)
+        try {
+            startActivity(Intent.createChooser(forwarded, "转交给 TIM"))
+            Toast.makeText(
+                this,
+                "已收到游戏分享：${incoming.action} / $mime",
+                Toast.LENGTH_LONG
+            ).show()
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "转交 TIM 失败：${e.javaClass.simpleName}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 }

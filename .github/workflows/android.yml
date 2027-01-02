@@ -21,11 +21,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
+      - name: Build all debug APKs
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: TIMShareBridge-debug-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: TIMShareBridge-rootless-experiment-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            share-compat-module/build/outputs/apk/debug/*.apk
+            fake-qq-client/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
